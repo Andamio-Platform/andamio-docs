@@ -33,7 +33,7 @@ The per-second limit equals the per-minute limit on every tier, so in practice t
 - **Every request made with a developer key counts** once against each limit when it arrives, before the API handles it. A request that then fails, for example with `400`, `404` or `502`, still counts.
 - **A request refused with `401`** (a missing or invalid key) counts against nothing.
 - **A request refused with `429`** does not count against the daily or monthly quota. It does count inside the per-minute and per-second windows, so retrying at once keeps you refused until the window ends.
-- **A request that needs no key,** such as `GET /v2/billing/plans`, counts against nothing.
+- **A request that needs no key** counts against nothing.
 - **You are not charged per request.** Your tier is a monthly subscription. A request over a limit is refused, not billed.
 
 ## Quota Headers
