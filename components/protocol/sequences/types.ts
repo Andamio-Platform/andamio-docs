@@ -6,11 +6,8 @@
  * the render half, each per-sequence data module (onboarding.ts, …) is the
  * content half. A `Step` encodes one beat of the sequence grammar:
  *
- *   Actor → Transaction → on-chain effect (validatorAction + tokenDelta)
+ *   Actor → Transaction → on-chain effect (tokenDelta)
  *         → resulting state, plus the step's optional build endpoint.
- *
- * Data modules re-shape already-verified `state-machine/*` material into this
- * grammar — they add no new facts (same discipline as anatomy-layers).
  */
 
 export interface Step {
@@ -22,8 +19,6 @@ export interface Step {
   actor: string;
   /** The transaction the actor submits (e.g. "Mint Access Token"). */
   transaction: string;
-  /** The validator action invoked on-chain (e.g. "global_state: MintLocalState"). */
-  validatorAction: string;
   /** The token movement / mint / burn the transaction effects. */
   tokenDelta: string;
   /** The on-chain state once the transaction confirms. */

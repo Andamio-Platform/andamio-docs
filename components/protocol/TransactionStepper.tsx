@@ -13,8 +13,8 @@
  * sequence (onboarding, course-*, project-*). Pair with `full: true` frontmatter
  * for true full-width.
  *
- * Per-step grammar: Actor → Transaction → on-chain effect (validatorAction +
- * tokenDelta) → resulting state, plus an optional build endpoint and link.
+ * Per-step grammar: Actor → Transaction → on-chain effect (tokenDelta) →
+ * resulting state, plus an optional build endpoint and link.
  *
  * Desktop (lg+): rail | detail panel, in a bounded-height canvas. The numbered
  * rail carries sequence position on its own, so there is no separate step-track
@@ -48,17 +48,8 @@ function StepDetail({ step }: { step: Step }) {
           <dt className="text-xs font-medium uppercase tracking-wide text-fd-muted-foreground">
             On-chain effect
           </dt>
-          <dd className="mt-1 space-y-1 text-sm leading-relaxed text-fd-foreground/90">
-            <p>
-              <span className="font-semibold text-fd-foreground">Validator action. </span>
-              <code className="rounded bg-fd-muted px-1 py-0.5 text-xs">
-                {step.validatorAction}
-              </code>
-            </p>
-            <p>
-              <span className="font-semibold text-fd-foreground">Token Δ. </span>
-              {step.tokenDelta}
-            </p>
+          <dd className="mt-1 text-sm leading-relaxed text-fd-foreground/90">
+            {step.tokenDelta}
           </dd>
         </div>
 

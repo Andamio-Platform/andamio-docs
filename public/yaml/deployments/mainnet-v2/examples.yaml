@@ -17,7 +17,6 @@ local_instances:
   project:
     addresses:
       contributor_state_scripts_address: ""
-      escrow1_address: ""
       treasury_scripts_address: ""
     tokens:
       project_nft_policyid: ""

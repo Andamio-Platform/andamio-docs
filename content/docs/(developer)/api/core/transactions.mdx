@@ -35,7 +35,6 @@ const { unsigned_tx } = await fetch(`${API}/tx/course/student/assignment/commit`
     course_id: "abc123...",
     slt_hash: "deadbeef...",
     assignment_info: "sha256:...",
-    initiator_data: { usedAddresses: [...], changeAddress: "addr1..." },
   }),
 }).then(r => r.json());
 

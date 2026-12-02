@@ -1,12 +1,6 @@
 /**
  * project-author-operate — the Owner/Manager path to standing up a project.
  *
- * Re-composed (no new facts) from:
- *   state-machine/project/owner-project-create.mdx
- *   state-machine/project/owner-managers-manage.mdx
- *   state-machine/project/manager-tasks-manage.mdx
- *   state-machine/project/user-treasury-add-funds.mdx
- *
  * Each step links once to the Surface 1 lifecycle; it is not re-described here.
  */
 
@@ -23,7 +17,6 @@ export const projectAuthorOperate: Sequence = {
       n: 1,
       actor: "Project Owner",
       transaction: "Create Project",
-      validatorAction: "instance_governance: governance action (mint project instance)",
       tokenDelta:
         "Mints a new project instance on-chain (6 mints, 2 observers), registering the creator as owner and first manager and establishing the treasury system. Returns the project's policy ID (project_id).",
       resultingState:
@@ -36,9 +29,8 @@ export const projectAuthorOperate: Sequence = {
       n: 2,
       actor: "Project Owner",
       transaction: "Manage Managers",
-      validatorAction: "instance_governance: governance action (update manager list)",
       tokenDelta:
-        "No token mint or burn — updates the on-chain manager-list datum, replacing the previous set entirely.",
+        "Adds and removes managers (`managers_to_add`, `managers_to_remove`). Each added manager adds a protocol fee. Removing the last manager burns the project's governance token, and adding a manager to an empty list mints it again.",
       resultingState:
         "The project's manager list is updated on-chain and mirrored to the database; only listed managers can create and assess tasks.",
       buildEndpoint: "POST /api/v2/tx/project/owner/managers/manage",
@@ -49,11 +41,10 @@ export const projectAuthorOperate: Sequence = {
       n: 3,
       actor: "Manager",
       transaction: "Manage Tasks",
-      validatorAction: "treasury: Manage",
       tokenDelta:
-        "No new tokens minted — uses existing treasury tokens. Adds or removes task definitions; each open task's reward stays in the treasury until a contributor commits to it.",
+        "No new tokens minted. Adds or removes tasks: the treasury records one hash per open task. The same transaction can deposit funds into the treasury (`deposit_value`).",
       resultingState:
-        "Tasks are listed in the treasury with their rewards; contributors can commit to them. Removed tasks are cancelled.",
+        "Contributors can commit to the open tasks. Removed tasks are cancelled.",
       buildEndpoint: "POST /api/v2/tx/project/manager/tasks/manage",
       link: LIFECYCLE_LINK,
     },
@@ -61,8 +52,7 @@ export const projectAuthorOperate: Sequence = {
       id: "add-funds",
       n: 4,
       actor: "Any user",
-      transaction: "Fund Treasury",
-      validatorAction: "treasury: CommitFunds",
+      transaction: "Add Funds to Treasury",
       tokenDelta:
         "No mint or burn — deposits ADA or native assets into the project's on-chain treasury that funds task rewards.",
       resultingState:
