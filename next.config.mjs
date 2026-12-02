@@ -176,6 +176,9 @@ const config = {
       // "What's New in V2" was removed → the protocol intro
       { source: '/docs/protocol/v2/whats-new', destination: '/docs/protocol/v2', permanent: true },
 
+      // The cost estimation page was removed → the protocol intro
+      { source: '/docs/protocol/v2/cost-estimation', destination: '/docs/protocol/v2', permanent: true },
+
       // State-machine tree → the sequence stepper that re-composed each page's
       // content (specific first), with anything unmapped + the bare path falling
       // through to the protocol intro (which now carries the shared lifecycle).
