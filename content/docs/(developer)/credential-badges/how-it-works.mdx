@@ -138,6 +138,19 @@ tooling. Most of it is now live:
   remains Proof-Ring plus on-chain anchor.
 </Callout>
 
+## Get your course's badges registered
+
+A course's badges show on the badge page and the holder viewer only after Andamio registers the course. Registration is done by hand for now, so a new course is not listed until someone asks.
+
+**Check whether your course is registered.** A badge id is `<course_id>.<slt_hash>`. This lists your course's registered badges. No output means the course is not registered:
+
+```bash
+curl -s https://credentials.andamio.io/badges/_registry.json \
+  | jq 'to_entries[] | select(.key | startswith("<course_id>.")) | {id: .key, module: .value.module_title, signed: .value.signed}'
+```
+
+**Ask for it.** Open an issue in [`credential-badges`](https://github.com/Andamio-Platform/credential-badges/issues/new) with your course id. Andamio registers and deploys the course within two working days. Its badges then show on the badge page and the holder viewer, unsigned, and signing follows the same week.
+
 ## Go deeper
 
 - [Anatomy of a Credential Badge](/docs/credential-badges) — the same four layers as
