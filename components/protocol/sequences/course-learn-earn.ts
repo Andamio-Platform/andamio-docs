@@ -18,7 +18,7 @@ export const courseLearnEarn: Sequence = {
       actor: "Student",
       transaction: "Commit to Assignment",
       tokenDelta:
-        "On first commit, mints the student's course-state token (enrollment) and records the assignment commitment in one step; later commits add an assignment without re-minting. A recoverable course-state deposit is locked.",
+        "On first commit, mints the student's course-state token (enrollment) and records the assignment commitment in one step; later commits skip minting. A student has one submission waiting for review in each course: a commit for another module while one is waiting replaces it, and the replaced submission ends as LEFT. A recoverable course-state deposit is locked.",
       resultingState:
         "Student is enrolled in the course; the assignment commitment with its evidence hash is on-chain.",
       buildEndpoint: "POST /api/v2/tx/course/student/assignment/commit",
@@ -30,7 +30,7 @@ export const courseLearnEarn: Sequence = {
       actor: "Student",
       transaction: "Update Assignment",
       tokenDelta:
-        "No mint or burn — updates the on-chain assignment datum with revised evidence (optionally committing to a new module in the same transaction).",
+        "No mint or burn. Replaces the evidence of the submission waiting for review. It needs a waiting submission and cannot change its module.",
       resultingState:
         "The assignment commitment carries the student's revised evidence, ready for teacher assessment.",
       buildEndpoint: "POST /api/v2/tx/course/student/assignment/update",
