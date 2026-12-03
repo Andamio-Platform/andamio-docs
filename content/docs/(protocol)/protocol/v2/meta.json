@@ -2,8 +2,7 @@
     "title": "Protocol V2",
     "pages": [
         "index",
-        "sequences",
-        "cost-estimation"
+        "sequences"
     ],
     "defaultOpen": false
 }

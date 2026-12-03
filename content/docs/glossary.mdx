@@ -42,10 +42,10 @@ Shows a credential as an image. A badge at `credentials.andamio.io` is read stra
 ## Protocol Concepts
 
 ### Access Token (Andamio Access Token)
-Primary authentication mechanism using CIP68 standard. Each user has a token pair: 222 token (in wallet as proof of ownership) and 100 token (at Global State Validator containing SSOI data). Enables portable identity, credentials, and reputation across applications via a unique alias.
+Primary authentication mechanism. Minting one creates a token pair: the user token (`u` + alias), held in the user's wallet as proof of ownership, and the global-state token (`g` + alias), held at the global-state address with the user's SSOI data. Enables portable identity, credentials, and reputation across applications via a unique alias.
 
 ### Self-Sovereign On-chain Identity (SSOI)
-Decentralized identity framework enabling portable, self-controlled records of participation, achievements, and credentials across Andamio organizations. Uses CIP68 with 222 token (wallet ownership) and 100 token (data at Global State). Stores minimal on-chain data: alias and PolicyId → Hash pairs for local state participation. Detailed credentials live off-chain with on-chain hashes ensuring integrity. Organizations can recognize other organizations' credentials, creating a trust network. Only the 222 token holder can authorize identity updates.
+Decentralized identity framework enabling portable, self-controlled records of participation, achievements, and credentials across Andamio organizations. Uses the access token pair: the user token (`u` + alias) in the wallet and the global-state token (`g` + alias) at Global State. Stores minimal on-chain data: alias and PolicyId → Hash pairs for local state participation. Detailed credentials live off-chain with on-chain hashes ensuring integrity. Organizations can recognize other organizations' credentials, creating a trust network. Only the holder of the user token can authorize identity updates.
 
 ### Credentials
 Cryptographically verified attestations of skills, achievements, or qualifications issued through the protocol and attached to a user's SSOI. On-chain verifiable, portable across platforms, and irrevocable once earned. Organizations can recognize other organizations' credentials as prerequisites, enabling permissionless trust networks.
@@ -57,7 +57,7 @@ Implementations of specific work scopes (courses, projects, future types) contai
 On-chain ownership of a specific Local State instance by a single Access Token holder with sole administrative control. Uses parameterized validators to create distinct instances from the same base code. The Owner assigns the instance's Teachers or Managers, who author and assess the work. One Access Token can own multiple instances. Ownership is instance-specific and currently non-transferable.
 
 ### Global State
-Protocol-level registry and index for all local states. Holds all users' 100 tokens (SSOI data) at a single validator address; users own via 222 tokens. Stores local state participation as policy ID + hash pairs. Instance Registry tracks authorized Local States that can write to SSoIs, preventing identity pollution. Creates trusted network where credentials come from registered sources.
+Protocol-level registry and index for all local states. Holds every user's global-state token (`g` + alias, with their SSOI data) at a single validator address; users own it through their user token (`u` + alias). Stores local state participation as policy ID + hash pairs. Instance Registry tracks authorized Local States that can write to SSoIs, preventing identity pollution. Creates trusted network where credentials come from registered sources.
 
 ### Validators
 Smart contracts enforcing protocol rules. Includes Global State Validators (protocol-wide) and Local State Validators (instance-specific).
@@ -117,10 +117,10 @@ Course credentials a contributor must hold to commit to a project's tasks. A con
 A participant's on-chain pledge to complete work—an Assignment Commitment (student in a Course) or a Task Commitment (contributor in a Project). Commitments track lifecycle from enrollment through submission and assessment.
 
 ### Assessment
-Evaluation of submitted work by an authorized reviewer. Course Teachers assess Assignment Commitments; Project Managers assess Task Commitments. Decisions are accept or refuse.
+Evaluation of submitted work by an authorized reviewer. Course Teachers assess Assignment Commitments, and decide accept or refuse. Project Managers assess Task Commitments, and decide accept, refuse or deny.
 
 ### Evidence
-Proof of work submitted by students (for assignments) or contributors (for tasks). Evidence is hashed on-chain for integrity verification while detailed content is stored off-chain.
+Proof of work submitted by students (for assignments) or contributors (for tasks). The chain stores the text the caller sends with the commitment, up to 140 characters. Andamio's apps send a hash of the evidence and keep the detailed content off-chain.
 
 ### Credential Claim
 Transaction that records a credential once someone meets every requirement in a Course or Project. It burns their course-state or contributor-state token, which ends the enrollment, and stores a credential hash in their global state. No NFT is minted. The hash is the proof of the credential. It becomes part of the user's SSOI and is portable across applications.

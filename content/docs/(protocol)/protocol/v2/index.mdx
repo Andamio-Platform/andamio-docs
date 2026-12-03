@@ -29,7 +29,7 @@ Course and Project are deliberately symmetric — both run a five-beat loop (cre
 
 ### Hash on-chain, data off-chain
 
-Andamio stores **hashes** on the blockchain, not raw data:
+A commitment stores the text the caller sends in `assignment_info` or `task_info`, up to 140 characters. Andamio's apps send a **hash** of the evidence, not the evidence itself:
 
 ```
 On-chain:  assignment_info: "sha256:abc123def456..."
@@ -38,12 +38,12 @@ Off-chain: evidence: { url: "https://...", text: "My submission notes" }
 
 | Aspect | On-chain | Off-chain |
 |--------|----------|-----------|
-| **Stored** | Commitment hash (32 bytes) | Full evidence payload |
+| **Stored** | The text sent, up to 140 characters (a hash, from Andamio's apps) | Full evidence payload |
 | **Cost** | Minimal (~0.02 ADA) | Database storage |
-| **Privacy** | Public but opaque | Access-controlled |
+| **Privacy** | Public; opaque when it is a hash | Access-controlled |
 | **Verifiability** | Anyone can verify | Hash proves integrity |
 
-The chain holds a small, fixed-size commitment; the raw evidence (URLs, text, files) never touches it. Anyone can later prove that a piece of off-chain evidence matches its on-chain hash — that's what makes a credential verifiable without exposing private work.
+When the commitment is a hash, the raw evidence (URLs, text, files) never touches the chain. Anyone can later prove that a piece of off-chain evidence matches its on-chain hash, which makes a credential verifiable without exposing private work.
 
 ### Check–Effect–Interact (CEI)
 

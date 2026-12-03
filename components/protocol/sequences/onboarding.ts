@@ -1,9 +1,7 @@
 /**
  * onboarding — the single transaction every Andamio participant runs first.
  *
- * Re-composed from `state-machine/general/mint-access-token.mdx` (no new facts):
- * actor, build endpoint, on-chain effect, and resulting state are all sourced
- * from that page. The generic build → sign → submit → register → confirm
+ * The generic build → sign → submit → register → confirm
  * lifecycle is NOT repeated here — each step links once to Surface 1.
  */
 
@@ -20,12 +18,11 @@ export const onboarding: Sequence = {
       n: 1,
       actor: "Any user",
       transaction: "Mint Access Token",
-      validatorAction: "global_state: MintLocalState",
       tokenDelta:
-        "Mints the Access Token (a local-state NFT) tied to a unique alias. The alias is enforced unique across the protocol by the on-chain linked list.",
+        "Mints three tokens: the user token (`u` + alias) to the user's wallet, the global-state token (`g` + alias) to the global-state address, where it holds the user's record, and a node in the on-chain alias list, which keeps every alias unique. Pays the access-token fee to the protocol treasury.",
       resultingState:
         "The user holds an access token under a unique alias, recorded on-chain. They can now create courses or projects and join either as a participant.",
-      buildEndpoint: "POST /api/v2/tx/general/mint-access-token",
+      buildEndpoint: "POST /api/v2/tx/global/user/access-token/mint",
       link: LIFECYCLE_LINK,
     },
   ],

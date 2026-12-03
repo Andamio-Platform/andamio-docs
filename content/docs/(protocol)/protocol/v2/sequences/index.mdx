@@ -3,13 +3,13 @@ title: "Transaction sequences"
 description: "The transaction workflows that issue an Andamio credential — and the course↔project symmetry that runs through all of them."
 ---
 
-A single Andamio transaction rarely means much on its own. What issues a credential is a *sequence* of transactions — onboarding, authoring, committing, assessing, claiming. These pages walk each essential sequence step by step: for every step you see who acts, the transaction they submit, its on-chain effect (validator action + token change), and the resulting state. Every step shares the same [transaction lifecycle](/docs/protocol/v2#the-transaction-lifecycle), so that's explained once on the protocol intro and linked from each step rather than repeated.
+A single Andamio transaction rarely means much on its own. What issues a credential is a *sequence* of transactions — onboarding, authoring, committing, assessing, claiming. These pages walk each essential sequence step by step: for every step you see who acts, the transaction they submit, its on-chain effect, and the resulting state. Every step shares the same [transaction lifecycle](/docs/protocol/v2#the-transaction-lifecycle), so that's explained once on the protocol intro and linked from each step rather than repeated.
 
 ## Start here: onboarding
 
 Everything else assumes the participant already holds an Access Token. Minting one is the protocol's front door:
 
-- **[Onboarding — Mint Access Token →](/docs/protocol/v2/sequences/onboarding)** (`global_state: MintLocalState`)
+- **[Onboarding — Mint Access Token →](/docs/protocol/v2/sequences/onboarding)**
 
 ## The course ↔ project symmetry
 
@@ -18,7 +18,7 @@ Courses and projects are deliberately symmetric. Both run the same five-beat loo
 | Beat | Course | Project |
 |------|--------|---------|
 | **Create** | [Create Course](/docs/protocol/v2/sequences/course-author-operate) | [Create Project](/docs/protocol/v2/sequences/project-author-operate) |
-| **Populate** | [Add Modules](/docs/protocol/v2/sequences/course-author-operate) | [Add Tasks + Fund Treasury](/docs/protocol/v2/sequences/project-author-operate) |
+| **Populate** | [Add Modules](/docs/protocol/v2/sequences/course-author-operate) | [Add Tasks + Add Funds to Treasury](/docs/protocol/v2/sequences/project-author-operate) |
 | **Commit** | [Student commits to an assignment](/docs/protocol/v2/sequences/course-learn-earn) | [Contributor commits to a task](/docs/protocol/v2/sequences/project-contribute-earn) |
 | **Assess** | [Teacher assesses](/docs/protocol/v2/sequences/course-learn-earn) | [Manager assesses](/docs/protocol/v2/sequences/project-contribute-earn) |
 | **Claim** | [Student earns a credential](/docs/protocol/v2/sequences/course-learn-earn) | [Contributor earns a credential](/docs/protocol/v2/sequences/project-contribute-earn) |
