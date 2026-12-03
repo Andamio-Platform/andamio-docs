@@ -20,7 +20,7 @@ export const courseLearnEarn: Sequence = {
       tokenDelta:
         "On first commit, mints the student's course-state token (enrollment) and records the assignment commitment in one step; later commits skip minting. A student has one submission waiting for review in each course: a commit for another module while one is waiting replaces it, and the replaced submission ends as LEFT. A recoverable course-state deposit is locked.",
       resultingState:
-        "Student is enrolled in the course; the assignment commitment with its evidence hash is on-chain.",
+        "Student is enrolled in the course; the assignment commitment and the text sent with it, up to 140 characters, are on-chain.",
       buildEndpoint: "POST /api/v2/tx/course/student/assignment/commit",
       link: LIFECYCLE_LINK,
     },
