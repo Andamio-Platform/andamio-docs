@@ -55,8 +55,14 @@ Cardano rejected the transaction (e.g., insufficient funds, invalid inputs, scri
 
 Commitment states are read from the chain. A transaction that expires never reached the chain, so the commitment keeps the state the chain already shows, and nothing reverts.
 
-- **A course assignment commitment** keeps its last on-chain state, such as `AWAITING_SUBMISSION` or `SUBMITTED`. Your app can let the learner build the transaction again.
-- **A project task commitment** whose evidence was saved but never submitted stays `DRAFT`. Your app can let the contributor submit it again.
+- **A course assignment commitment** keeps its last on-chain state, such as `AWAITING_SUBMISSION` or `SUBMITTED`. Your app can let the learner build the transaction again. If the expired transaction was the learner's first enrollment, there is no commitment at all: the learner enrolls again.
+- **A project task commitment** whose evidence was saved but never submitted stays `DRAFT`. Your app can let the contributor submit it again, within 90 days of the draft's last update ([Evidence Retention](#evidence-retention)).
+
+## Evidence Retention
+
+Evidence is stored off-chain, and each commitment carries its hash on the blockchain. This applies to course assignments and project tasks alike.
+
+Andamio deletes stored evidence 90 days after its last update, unless it belongs to a submission still waiting for review. That covers drafts, versions replaced by a newer one, and the evidence of submissions that were assessed or ended, including accepted work. The hash stays on the blockchain.
 
 ## Recovery Patterns
 
