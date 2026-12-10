@@ -24,6 +24,11 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0
 # memory resident until the container hits its memory limit. Two arenas keep
 # memory flat under image-resize load.
 ENV MALLOC_ARENA_MAX=2
+# A burst of uncached image optimizations still reaches the memory limit with
+# two arenas. A fixed trim threshold returns freed memory to the system
+# promptly, and fixes the mmap threshold at 128 KiB, so large buffers are
+# mapped and unmapped on their own instead of staying in an arena.
+ENV MALLOC_TRIM_THRESHOLD_=131072
 COPY --from=build --chown=nonroot:nonroot /app/public ./public
 COPY --from=build --chown=nonroot:nonroot /app/.next/standalone ./
 COPY --from=build --chown=nonroot:nonroot /app/.next/static ./.next/static
