@@ -254,10 +254,10 @@ The session expires in **5 minutes**. Have the user sign the `nonce` with their 
 ### 2. Complete verification
 
 ```typescript
-// User signs the nonce as hex, with the toHex helper from the login example
+// In the browser: the user signs the nonce as hex, with the toHex helper from the login example
 const { signature, key } = await wallet.signData(toHex(nonce), address, false);
 
-// Submit to complete verification
+// On your server, where the API key stays: complete the verification
 const res = await fetch(`${API}/verify/complete`, {
   method: "POST",
   headers: { "X-API-Key": APP_API_KEY, "Content-Type": "application/json" },

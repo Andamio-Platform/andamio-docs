@@ -23,7 +23,7 @@ Transactions can reach three terminal states:
 | `401` | Invalid or missing API key, or an invalid or expired JWT | Check the key, then log the user in again |
 | `403` | Insufficient permissions | User lacks required role (e.g., not a teacher) |
 | `409` | Duplicate registration | Transaction already registered — safe to ignore |
-| `422` | Unprocessable entity | Sent by the [verification routes](/docs/api/accounts/authentication#access-token-verification-third-party) |
+| `422` | The request is well formed but can't be carried out | Read `error.details`. A build can answer `NO_OPEN_SUBMISSION`, for example, when a teacher assesses a learner with nothing waiting. The [verification routes](/docs/api/accounts/authentication#access-token-verification-third-party) send it too |
 | `429` | Over a rate limit or quota | [Wait, then retry](/docs/api/billing#when-you-hit-a-limit) |
 | `500` | Internal server error | Retry with exponential backoff |
 | `502` | Data the request needs could not be read | Retry after a delay |

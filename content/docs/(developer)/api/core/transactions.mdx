@@ -18,19 +18,16 @@ Your app requests a transaction and the user's wallet signs and submits it. You 
 
 ## The Steps
 
-This example is a learner committing to an assignment. `wallet` is a `BrowserWallet` from `@meshsdk/wallet` 2.0.1. Requests to the API go through your server, which adds the API key.
+This example is a learner committing to an assignment. `wallet` is a `BrowserWallet` from `@meshsdk/wallet` 2.0.1. It runs in the browser. `/api/andamio` stands for a route on your own server that forwards the request to `https://preprod.api.andamio.io/api/v2` and adds your `X-API-Key`, so the key never reaches the browser.
 
 ```typescript
-const API = "https://preprod.api.andamio.io/api/v2";
-const headers = {
-  "Content-Type": "application/json",
-  "X-API-Key": APP_API_KEY,
-  "Authorization": `Bearer ${userJwt}`,
-};
 const post = (path: string, body: unknown) =>
-  fetch(`${API}${path}`, {
+  fetch(`/api/andamio${path}`, {
     method: "POST",
-    headers,
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${userJwt}`,
+    },
     body: JSON.stringify(body),
   }).then((r) => {
     if (!r.ok) throw new Error(`${path} returned ${r.status}`);
