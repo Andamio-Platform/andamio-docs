@@ -1,7 +1,7 @@
 ---
 title: API integration
 description: Connect your systems to Andamio Issuer, then run every action from access token to claimed credential
-verified_at: df90e269
+verified_at: 6bc50870
 ---
 
 This page is for developers who integrate Andamio Issuer into your systems. It follows [Roles and actions](/docs/issuer/actions): read that first for the access token, the roles and the credential loop. Here, each action gets its request, who signs it and what to read when it is done.
@@ -12,7 +12,7 @@ Work through it on preprod before you go live on mainnet. The [Issuer API refere
 
 Andamio Issuer is one REST API under one namespace, `/issuer/v1`.
 
-This page documents the Andamio Issuer API served by Andamio API 2.7.0. `/issuer/v1` only gains routes, optional fields, enum values and error codes, so handle a value you do not recognize. Any other change ships under a new path version, such as `/issuer/v2`. `GET /api/health` on either host returns the release it serves.
+This page documents the Andamio Issuer API served by Andamio API 2.7.1. `/issuer/v1` only gains routes, optional fields, enum values and error codes, so handle a value you do not recognize. Any other change ships under a new path version, such as `/issuer/v2`. `GET /api/health` on either host returns the release it serves.
 
 | Network | Base URL |
 |---|---|
@@ -166,7 +166,7 @@ POST /courses/{course_id}/credentials/evidence/approve
 { "alias": "acme-teacher", "approvals": ["acme-learner"] }
 ```
 
-Poll `GET /courses/{course_id}/credentials/issuances` until the learner shows an `approved_tx`. Each learner accepted counts against your plan's Credentials limit. A batch succeeds or fails whole. To find the learners that failed it, list `GET /accounts/{alias}/reviews?status=pending&course_id={course_id}&limit=100` with the teacher's alias and read every page: any alias in `approvals` missing from that list caused the failure.
+Poll `GET /courses/{course_id}/credentials/issuances` until the learner shows an `approved_tx`. Each learner accepted counts against your plan's Credentials limit. A batch larger than what is left still builds, and then `POST /submit` refuses it with `402 QUOTA_EXHAUSTED`. Check `GET /quota` before you build. A batch succeeds or fails whole. To find the learners that failed it, list `GET /accounts/{alias}/reviews?status=pending&course_id={course_id}&limit=100` with the teacher's alias and read every page: any alias in `approvals` missing from that list caused the failure.
 
 ### 6. Claim the credential
 
