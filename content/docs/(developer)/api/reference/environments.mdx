@@ -25,8 +25,8 @@ Each environment has a unique Access Token policy ID:
 
 | Environment | Policy ID |
 |-------------|-----------|
-| Preprod | `29aa6a65f5c890cfa428d59b15dec6293bf4ff0a94305c957508dc78` |
-| Production | Contact team for mainnet policy ID |
+| Preprod | `aa1cbea2524d369768283d7c8300755880fd071194a347cf0a4e274f` |
+| Production | `ff5d0640b5a2717646d3f3151d100d57d194fdfa88cacf03f9edc568` |
 
 ## Environment Variables
 
@@ -36,7 +36,7 @@ Each environment has a unique Access Token policy ID:
 NEXT_PUBLIC_ANDAMIO_GATEWAY_URL="https://preprod.api.andamio.io"
 ANDAMIO_API_KEY="your-preprod-api-key"
 NEXT_PUBLIC_CARDANO_NETWORK="preprod"
-NEXT_PUBLIC_ACCESS_TOKEN_POLICY_ID="29aa6a65f5c890cfa428d59b15dec6293bf4ff0a94305c957508dc78"
+NEXT_PUBLIC_ACCESS_TOKEN_POLICY_ID="aa1cbea2524d369768283d7c8300755880fd071194a347cf0a4e274f"
 ```
 
 ### Production (Mainnet)
@@ -45,7 +45,7 @@ NEXT_PUBLIC_ACCESS_TOKEN_POLICY_ID="29aa6a65f5c890cfa428d59b15dec6293bf4ff0a9430
 NEXT_PUBLIC_ANDAMIO_GATEWAY_URL="https://api.andamio.io"
 ANDAMIO_API_KEY="your-mainnet-api-key"
 NEXT_PUBLIC_CARDANO_NETWORK="mainnet"
-NEXT_PUBLIC_ACCESS_TOKEN_POLICY_ID="<contact-team-for-mainnet-policy-id>"
+NEXT_PUBLIC_ACCESS_TOKEN_POLICY_ID="ff5d0640b5a2717646d3f3151d100d57d194fdfa88cacf03f9edc568"
 ```
 
 ## Moving to Production
@@ -54,7 +54,6 @@ When your app is tested and ready:
 
 1. **Generate a mainnet API key** at [app.andamio.io/api-setup](https://app.andamio.io/api-setup) — you already have a mainnet Access Token from developer registration
 2. **Update environment variables** with production values above
-3. **Contact the Andamio team** for the mainnet Access Token policy ID
 
 ## App Template Scripts
 
@@ -72,8 +71,8 @@ Verify gateway connectivity:
 
 ```bash
 # Preprod
-curl https://preprod.api.andamio.io/health
+curl https://preprod.api.andamio.io/api/health
 
 # Production
-curl https://api.andamio.io/health
+curl https://api.andamio.io/api/health
 ```

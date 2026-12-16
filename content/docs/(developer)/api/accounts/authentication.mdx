@@ -3,7 +3,7 @@ title: Authentication
 description: User login, JWT creation, and session management in Andamio applications
 ---
 
-Your app sends [an API key and a user login token](/docs/api/accounts/developer-accounts#keys-and-tokens). This page covers **User JWT** — wallet-based authentication for end users.
+Your app sends [an API key and a user login token](/docs/api/accounts/developer-accounts#keys-and-tokens). This page covers **User JWT**, the login token your users get by signing with their wallet.
 
 | Credential | Purpose | Guide |
 |-----------|---------|-------|
@@ -12,105 +12,118 @@ Your app sends [an API key and a user login token](/docs/api/accounts/developer-
 
 ## Wallet Login
 
-Users sign a cryptographic challenge with their Cardano wallet and receive a JWT that authorizes API requests.
+A user proves they hold a Cardano wallet by signing a one-time message. The API returns a JWT that your app sends with that user's requests.
+
+Every user of an app on the Andamio API needs a Cardano wallet. [Andamio Issuer](/docs/issuer) is the product with social login built in.
 
 ## How Login Works
 
 <ThemedImage
   lightSrc="/diagrams/auth-sequence-light.png"
   darkSrc="/diagrams/auth-sequence-dark.png"
-  alt="Authentication flow: User connects wallet, signs challenge, receives JWT"
+  alt="Authentication flow: User connects wallet, signs a nonce, receives a JWT"
   inverted
 />
 
-The authentication sequence:
+1. **The user connects a wallet** in the browser (CIP-30).
+2. **Your server starts a login session** and gets a nonce. It expires in 5 minutes.
+3. **The user signs the nonce** with the wallet.
+4. **Your server sends the signature** and gets the JWT.
 
-1. **User connects wallet** — CIP-30 browser wallet
-2. **Request challenge** — POST to `/auth/challenge` with address
-3. **API returns nonce** — random string that expires in ~5 minutes
-4. **User signs challenge** — wallet prompts for signature
-5. **Verify signature** — POST to `/auth/verify` with signature
-6. **Receive JWT** — token authorizes subsequent API calls
+| Request | Body | Response |
+|---------|------|----------|
+| `POST /api/v2/auth/login/session` | none | `{ id, nonce, expires_at }` |
+| `POST /api/v2/auth/login/validate` | `{ id, signature, address, andamio_access_token_unit }` | `{ jwt, user }` |
 
-### 1. User Connects Wallet
+Both requests need your API key in `X-API-Key`. Send them from your server, so the key never reaches the browser.
 
-Connect a CIP-30 wallet (Lace, Eternl, Nami, etc.):
-
-```typescript
-import { BrowserWallet } from "@meshsdk/core";
-
-// Get available wallets
-const wallets = BrowserWallet.getInstalledWallets();
-
-// Connect to user's chosen wallet
-const wallet = await BrowserWallet.enable(walletName);
-const address = await wallet.getChangeAddress();
-```
-
-### 2. Verify Access Token
-
-Verify the user has an Andamio Access Token in their wallet:
-
-```typescript
-const ACCESS_TOKEN_POLICY = "29aa6a65f5c890cfa428d59b15dec6293bf4ff0a94305c957508dc78";
-
-const utxos = await wallet.getUtxos();
-const hasAccessToken = utxos.some(utxo =>
-  utxo.output.amount.some(asset =>
-    asset.unit.startsWith(ACCESS_TOKEN_POLICY)
-  )
-);
-
-if (!hasAccessToken) {
-  // Redirect to mint access token flow
-}
-```
-
-If no Access Token, redirect to [Getting Started](/docs/api/getting-started) to mint one.
-
-### 3. Request Challenge
+### 1. Your server: two routes
 
 ```typescript
 const API = "https://preprod.api.andamio.io/api/v2";
 
-const challengeRes = await fetch(`${API}/auth/challenge`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ address }),
-});
+async function callAndamio(path: string, body?: unknown) {
+  const res = await fetch(`${API}${path}`, {
+    method: "POST",
+    headers: {
+      "X-API-Key": process.env.ANDAMIO_API_KEY!,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body ?? {}),
+  });
+  if (!res.ok) throw new Error(`Andamio API returned ${res.status}`);
+  return res.json();
+}
 
-const { challenge, expires_at } = await challengeRes.json();
+// Your own route, for example POST /login/session
+export const startLogin = () => callAndamio("/auth/login/session");
+
+// Your own route, for example POST /login/validate
+export const finishLogin = (body: {
+  id: string;
+  signature: { signature: string; key: string };
+  address: string;
+  andamio_access_token_unit?: string;
+}) => callAndamio("/auth/login/validate", body);
 ```
 
-### 4. User Signs Challenge
+### 2. The browser: connect, sign, log in
 
-Sign the challenge to prove wallet ownership:
-
-```typescript
-// CIP-30 signData
-const signature = await wallet.signData(address, challenge);
-```
-
-### 5. Exchange for JWT
+This example uses `BrowserWallet` from `@meshsdk/wallet` 2.0.1.
 
 ```typescript
-const verifyRes = await fetch(`${API}/auth/verify`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    address,
+import { BrowserWallet } from "@meshsdk/wallet";
+
+// The preprod Access Token policy ID. See Environments for mainnet.
+const ACCESS_TOKEN_POLICY =
+  "aa1cbea2524d369768283d7c8300755880fd071194a347cf0a4e274f";
+
+const toHex = (text: string) =>
+  Array.from(new TextEncoder().encode(text), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+
+const post = (path: string, body?: unknown) =>
+  fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  }).then((res) => {
+    if (!res.ok) throw new Error(`Login failed (${res.status})`);
+    return res.json();
+  });
+
+async function login(walletName: string) {
+  // Connect the wallet the user chose from BrowserWallet.getInstalledWallets()
+  const wallet = await BrowserWallet.enable(walletName);
+  const address = await wallet.getChangeAddress();
+
+  // Find the user's Access Token, if they have one
+  const assets = await wallet.getBalance();
+  const accessToken = assets.find((a) => a.unit.startsWith(ACCESS_TOKEN_POLICY));
+
+  // Start the session, then sign the nonce as hex
+  const { id, nonce } = await post("/login/session");
+  const signature = await wallet.signData(toHex(nonce), address, false);
+
+  return post("/login/validate", {
+    id,
     signature,
-    challenge, // Include original challenge
-  }),
-});
-
-const { jwt, expires_at, user } = await verifyRes.json();
+    address,
+    andamio_access_token_unit: accessToken?.unit,
+  });
+}
 ```
 
-The response includes:
-- `jwt` — The authentication token
-- `expires_at` — When the JWT expires (short-lived; always read this value rather than assuming a fixed window)
-- `user` — User profile (alias, roles, etc.)
+The address you send must belong to the key that signed, or the API answers `401`.
+
+### What comes back
+
+- `jwt` is the login token. Send it as `Authorization: Bearer <jwt>`.
+- `user.cardano_bech32_addr` is the wallet address.
+- `user.access_token_alias` is the user's alias, or `null`.
+
+**A user with no Access Token can still log in.** Their alias is `null`, and they need to [mint one](/docs/api/getting-started) before they can act in a course or project. After the mint, log them in again so that the JWT carries the alias.
 
 ## What the JWT Enables
 
@@ -120,8 +133,8 @@ Different actions require different roles:
 
 | Action | Required Role | Endpoint Pattern |
 |--------|---------------|------------------|
-| View public courses/projects | None | `GET /course/public/*` |
-| List own courses | Course Owner | `GET /course/owner/*` |
+| View courses and projects | None (API key only) | `GET /course/user/*`, `GET /project/user/*` |
+| List own courses | Course Owner | `POST /course/owner/courses/list` |
 | Create course | Course Owner | `POST /tx/instance/owner/course/create` |
 | Manage teachers | Course Owner | `POST /tx/course/owner/teachers/manage` |
 | Manage modules | Teacher | `POST /tx/course/teacher/modules/*` |
@@ -136,12 +149,11 @@ Different actions require different roles:
 
 ```json
 {
-  "sub": "addr1q9...",           // Wallet address
-  "alias": "alice",              // Access token alias
-  "access_token": "abc123...",   // Access token asset ID
-  "iat": 1709568000,             // Issued at
-  "exp": 1709654400,             // Expires at
-  "iss": "andamio.io"            // Issuer
+  "userId": "550e8400-e29b-41d4-a716-446655440000",
+  "cardanoBech32Addr": "addr_test1qq...", // Wallet address
+  "accessTokenAlias": "alice",            // Left out when the user has no alias
+  "iat": 1709568000,                      // Issued at
+  "exp": 1709654400                       // Expires at
 }
 ```
 
@@ -185,7 +197,7 @@ if (isJwtExpired(jwt)) {
 
 ### Refresh Strategy
 
-JWT lifetimes are intentionally short. When a user JWT expires, the user signs a new challenge to obtain a fresh token. Check expiration (via `expires_at` / the `exp` claim) before sensitive actions and prompt re-authentication gracefully rather than hardcoding an interval.
+There is no refresh route for a user JWT. When it expires, the user signs a new nonce. Read the expiry from the `exp` claim rather than hardcoding an interval.
 
 ### Logout
 
@@ -201,81 +213,14 @@ function logout() {
 
 No server-side logout endpoint is needed — JWTs are stateless.
 
-## Complete Login Example
-
-```typescript
-import { BrowserWallet } from "@meshsdk/core";
-
-const API = "https://preprod.api.andamio.io/api/v2";
-const ACCESS_TOKEN_POLICY = "29aa6a65f5c890cfa428d59b15dec6293bf4ff0a94305c957508dc78";
-
-interface AuthResult {
-  jwt: string;
-  user: { alias: string; address: string };
-  expiresAt: Date;
-}
-
-async function login(walletName: string): Promise<AuthResult> {
-  // 1. Connect wallet
-  const wallet = await BrowserWallet.enable(walletName);
-  const address = await wallet.getChangeAddress();
-
-  // 2. Verify access token exists
-  const utxos = await wallet.getUtxos();
-  const accessToken = utxos
-    .flatMap(u => u.output.amount)
-    .find(a => a.unit.startsWith(ACCESS_TOKEN_POLICY));
-
-  if (!accessToken) {
-    throw new Error("NO_ACCESS_TOKEN");
-  }
-
-  // 3. Request challenge
-  const challengeRes = await fetch(`${API}/auth/challenge`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ address }),
-  });
-
-  if (!challengeRes.ok) {
-    throw new Error("CHALLENGE_FAILED");
-  }
-
-  const { challenge } = await challengeRes.json();
-
-  // 4. Sign challenge
-  const signature = await wallet.signData(address, challenge);
-
-  // 5. Exchange for JWT
-  const verifyRes = await fetch(`${API}/auth/verify`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ address, signature, challenge }),
-  });
-
-  if (!verifyRes.ok) {
-    throw new Error("VERIFY_FAILED");
-  }
-
-  const { jwt, expires_at, user } = await verifyRes.json();
-
-  return {
-    jwt,
-    user,
-    expiresAt: new Date(expires_at),
-  };
-}
-```
-
 ## Error Handling
 
-| Error | Cause | Resolution |
-|-------|-------|------------|
-| `NO_ACCESS_TOKEN` | User hasn't minted an access token | Redirect to mint flow |
-| `CHALLENGE_EXPIRED` | Challenge timed out before signing | Request new challenge |
-| `INVALID_SIGNATURE` | Signature doesn't match challenge | Retry sign flow |
-| `JWT_EXPIRED` | Token expired | Re-authenticate |
-| `FORBIDDEN` | User lacks role for action | Check user's roles |
+| Status | Cause | Resolution |
+|--------|-------|------------|
+| `400` | The request body or the wallet address is not valid | Check the fields you send |
+| `401` | The API key is missing or invalid, the session expired, the signature is not valid, or the address does not match the signing key | Check the key, then start a new session |
+| `404` | The session was not found, or was already used | Start a new session |
+| `502` | The login could not be completed | Try again |
 
 ## Access Token Verification (Third-Party)
 
@@ -309,10 +254,10 @@ The session expires in **5 minutes**. Have the user sign the `nonce` with their 
 ### 2. Complete verification
 
 ```typescript
-// User signs the nonce
-const { signature, key } = await wallet.signData(address, nonce);
+// In the browser: the user signs the nonce as hex, with the toHex helper from the login example
+const { signature, key } = await wallet.signData(toHex(nonce), address, false);
 
-// Submit to complete verification
+// On your server, where the API key stays: complete the verification
 const res = await fetch(`${API}/verify/complete`, {
   method: "POST",
   headers: { "X-API-Key": APP_API_KEY, "Content-Type": "application/json" },

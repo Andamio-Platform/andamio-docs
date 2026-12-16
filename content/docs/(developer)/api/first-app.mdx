@@ -18,13 +18,15 @@ Create a course, add a module, and enroll as a student by committing to an assig
 Every action in Andamio follows the same pattern:
 
 ```
-Your App → Gateway (build) → Wallet (sign) → Gateway (submit) → Cardano
+Your App → Gateway (build) → Wallet (sign and submit) → Cardano
+                                    ↓
+                          Gateway (register and track)
 ```
 
 1. **Build**: Your app requests a transaction from the Gateway
 2. **Sign**: The user signs with their wallet
-3. **Submit**: The signed transaction goes back to the Gateway
-4. **Confirm**: The Gateway submits to Cardano and tracks confirmation
+3. **Submit**: The user's wallet submits the signed transaction to Cardano
+4. **Register**: Your app sends the transaction hash to the Gateway, which tracks it to confirmation
 
 ---
 
@@ -32,9 +34,7 @@ Your App → Gateway (build) → Wallet (sign) → Gateway (submit) → Cardano
 
 Open your [app template](https://github.com/Andamio-Platform/andamio-app-template) at `localhost:3000` and navigate to the course creation page.
 
-<Callout type="info">
-If you don't see course creation options, your Access Token may not have course creator permissions. On preprod, you can grant yourself permissions — see [Course Creator Setup](#course-creator-setup) below.
-</Callout>
+Anyone with an Access Token can create a course.
 
 ### What happens on-chain
 
@@ -91,7 +91,7 @@ Your commitment carries a hash of your evidence. The evidence itself stays off-c
 | Commit to assignment | Course-state token + a UTxO holding the commitment |
 | Update evidence | Same UTxO, new evidence hash |
 
-Every interaction follows the same build → sign → submit pattern. The Gateway handles transaction construction; your app handles UX.
+Every interaction follows the same build → sign → submit → register pattern. The Gateway builds and tracks transactions. The user's wallet signs and submits them.
 
 ## Next Steps
 
@@ -99,16 +99,3 @@ Every interaction follows the same build → sign → submit pattern. The Gatewa
 - **[API Integration](/docs/api/accounts/api-integration)** — Deep dive into the Gateway API
 - **[Protocol Overview](/docs/protocol)** — Understand the on-chain architecture
 - **[App Template Source](https://github.com/Andamio-Platform/andamio-app-template)** — Explore the hooks and patterns used in this tutorial
-
----
-
-## Appendix: Course Creator Setup
-
-On preprod, you can grant course creator permissions to your Access Token:
-
-1. Go to [preprod.app.andamio.io](https://preprod.app.andamio.io)
-2. Connect your wallet
-3. Navigate to Admin → Permissions
-4. Add your Access Token as a course creator
-
-This is a preprod convenience — on mainnet, permissions are managed by instance administrators.
