@@ -92,7 +92,7 @@ The full, always-current endpoint list lives in the [API Reference](https://api.
 
 ## Set up the app template
 
-Ready to build a frontend? The app template wires up Web3 login and sponsored transactions for you.
+Ready to build a frontend? The app template gives you wallet login and the full transaction flow. Your users log in with a Cardano wallet and pay their own transaction fees. To pay fees for them, see [Sponsored Transactions](/docs/api/core/sponsored-transactions).
 
 <Steps>
 <Step>
@@ -129,7 +129,7 @@ NEXT_PUBLIC_ACCESS_TOKEN_POLICY_ID="aa1cbea2524d369768283d7c8300755880fd071194a3
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000), click **Enter**, connect your wallet, and you should see your dashboard with your alias.
+Open [localhost:3000](http://localhost:3000), connect your wallet, and you should see your dashboard with your alias.
 
 To sign in to your local app you'll need a **preprod** Access Token — mint one at [preprod.app.andamio.io](https://preprod.app.andamio.io) (same flow as step 1, with test ADA).
 
@@ -156,7 +156,7 @@ These docs use **preprod** (Cardano testnet) for safe development. When your app
 
 **"Invalid API key"** — Verify there's no trailing whitespace and the key is quoted.
 
-**"Failed to fetch"** — Test the gateway: `curl https://preprod.api.andamio.io/health`
+**"Failed to fetch"** — Test the gateway: `curl https://preprod.api.andamio.io/api/health`
 
 **Build errors** — Regenerate types: `npm run generate:types`
 

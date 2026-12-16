@@ -1,20 +1,19 @@
 ---
 title: API Concepts
-description: Response envelope, pagination, source field architecture, and safe refetch timing
+description: Response envelope, source field, and safe refetch timing
 ---
 
 Core concepts for working with the Andamio API beyond basic request/response patterns.
 
 ## Response Envelope
 
-Every successful Andamio API response wraps its payload in a standard envelope:
+Course, project and dashboard reads wrap their payload in a standard envelope:
 
 ```json
 {
   "data": { ... },
   "meta": {
-    "warning": "optional warning message",
-    "pagination": { ... }
+    "warning": "optional warning message"
   }
 }
 ```
@@ -24,42 +23,8 @@ Every successful Andamio API response wraps its payload in a standard envelope:
 | `data` | Yes | The response payload — shape varies by endpoint |
 | `meta` | No | Optional metadata object |
 | `meta.warning` | No | Non-fatal warning the caller should be aware of |
-| `meta.pagination` | No | Present on paginated list endpoints |
 
-### Pagination
-
-List endpoints use one of two pagination formats depending on whether the list is a snapshot or an append-only feed.
-
-**Snapshot lists** (courses, projects, commitments — data that can change between pages):
-
-```json
-{
-  "data": [ ... ],
-  "meta": {
-    "pagination": {
-      "page": 1,
-      "page_size": 20,
-      "total": 100
-    }
-  }
-}
-```
-
-**Cursor-based feeds** (append-only data like audit logs):
-
-```json
-{
-  "data": [ ... ],
-  "meta": {
-    "pagination": {
-      "next_cursor": 12345,
-      "has_more": true
-    }
-  }
-}
-```
-
-Cursor tokens are opaque — do not parse or construct them client-side. Pass the value of `next_cursor` directly as the `cursor` query parameter on the next request.
+List reads return the whole list in `data`. They take no page or limit parameter.
 
 ### Warnings
 
@@ -92,12 +57,12 @@ Andamio stores data in two places: **on-chain** (Cardano blockchain, via Andamio
 | Value | Meaning | Example |
 |-------|---------|---------|
 | `merged` | Combined from both on-chain and off-chain sources | A course with DB metadata and on-chain state |
-| `chain_only` | Exists on-chain but has no off-chain record | A course created by another API instance |
+| `chain_only` | Exists on-chain but has no off-chain record | A course created on-chain without the Andamio API |
 | `db_only` | Exists in the database but not yet on-chain | A draft course not yet minted |
 
 ### Why This Matters
 
-The Andamio protocol is a shared commons — anyone can create courses and projects on-chain. Your API instance only knows about off-chain records it created. When the gateway merges data from both sources, it labels each record so you know its provenance.
+Anyone can create courses and projects on-chain, with or without the Andamio API. The gateway reads both sources and labels each record so you know where it came from.
 
 ```typescript
 const courses = await fetch(`${API}/course/user/courses/list`, { headers });
@@ -151,8 +116,8 @@ pending → confirmed → updated
 | `pending` | No | No | No |
 | `confirmed` | Yes | No | **No** |
 | `updated` | Yes | Yes | **Yes** |
-| `failed` | Yes | No (retrying) | No — will auto-heal |
-| `expired` | No | No | Check Andamioscan first |
+| `failed` | Check `confirmed_at` | No | No. See [Failed Transactions](/docs/api/core/error-handling#failed-transaction) |
+| `expired` | Not seen in 2 hours | No | No. Check the chain first |
 
 ### Why `confirmed` Is Unsafe
 
@@ -167,20 +132,24 @@ You can safely read **unrelated** data at any time — only data affected by the
 
 ### Monitoring State Changes
 
-Use SSE for real-time updates:
+Poll the status from your server. Wait about 30 seconds after submitting, then ask every 10 to 15 seconds:
 
 ```typescript
-const events = new EventSource(
-  `${API}/tx/stream/${txHash}?api_key=${API_KEY}`
-);
-
-events.addEventListener("complete", (e) => {
-  const { final_state } = JSON.parse(e.data);
-  if (final_state === "updated") {
-    // Safe to refetch and display
+async function waitForUpdate(txHash: string) {
+  const done = ["updated", "failed", "expired"];
+  await new Promise((r) => setTimeout(r, 30_000));
+  while (true) {
+    const res = await fetch(`${API}/tx/status/${txHash}`, {
+      headers: { "X-API-Key": process.env.ANDAMIO_API_KEY! },
+    });
+    const tx = await res.json();
+    if (done.includes(tx.state)) return tx; // "updated" means safe to refetch
+    await new Promise((r) => setTimeout(r, 12_000));
   }
-});
+}
 ```
+
+`GET /v2/tx/stream/{tx_hash}` sends the same changes as Server-Sent Events. It needs the `X-API-Key` header, which the browser's `EventSource` cannot send. Open the stream from your server and pass the events on to the browser.
 
 Or poll with the CLI:
 

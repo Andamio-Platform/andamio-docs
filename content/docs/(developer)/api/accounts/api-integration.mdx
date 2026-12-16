@@ -7,7 +7,7 @@ description: API setup and making requests to the Andamio Gateway
 
 ## Authentication Headers
 
-Most Andamio API requests require two authentication headers. Public endpoints (developer registration, billing plans, health checks) have reduced or no auth requirements.
+Every request needs your API key. A request that acts for a user also needs that user's login token.
 
 | Header | Purpose | How to get |
 |--------|---------|------------|
@@ -24,32 +24,31 @@ const headers = {
 
 ## Making Requests
 
-Once authenticated, include both headers in all requests:
+Send both headers when you act for a user. Keep the API key on your server:
 
 ```typescript
-// Example: List user's courses
+// Example: List the courses a user owns
 const res = await fetch(`${API}/course/owner/courses/list`, {
-  method: "GET",
+  method: "POST",
   headers,
 });
-const courses = await res.json();
+const { data: courses } = await res.json();
 ```
 
 ## API Endpoints
 
-The Andamio Gateway provides approximately 120 endpoints across these categories:
+The public API has these groups of endpoints:
 
 | Category | Base Path | Description | Guide |
 |----------|-----------|-------------|-------|
-| User Auth | `/api/v2/auth/login/*` | Wallet challenge/verify, User JWT | [Authentication](/docs/api/accounts/authentication) |
-| Developer account and API keys | None: the [developer portal](https://app.andamio.io/api-setup) | Registration, email verification, key management | [Developer Accounts](/docs/api/accounts/developer-accounts) |
-| Billing | `/api/v2/billing/*` | Plans, checkout, subscription management | [Billing](/docs/api/billing) |
-| Courses | `/api/v2/course/*` | Course CRUD, modules, enrollments, merged views | |
-| Projects | `/api/v2/project/*` | Project CRUD, tasks, contributors, merged views | |
-| Transactions | `/api/v2/tx/*` | Build, register, status, SSE stream (17 build endpoints) | [Transactions](/docs/api/core/transactions) |
-| Users | `/api/v2/users/*` | User state, owned/enrolled/completed resources | |
-| Token Registry | `/api/v2/token/*` | Native asset registration and listing | |
-| Dashboard | `/api/v2/user/dashboard` | Consolidated user view (courses + projects) | |
+| User login | `/api/v2/auth/login/*` | Wallet login, User JWT | [Authentication](/docs/api/accounts/authentication) |
+| Users | `/api/v2/user/*` | Dashboard, alias lookup | |
+| Courses | `/api/v2/course/*` | Courses, modules, lessons, assignments, commitments | |
+| Projects | `/api/v2/project/*` | Projects, tasks, contributors, commitments | |
+| Transactions | `/api/v2/tx/*` | Build, register, status, stream | [Transactions](/docs/api/core/transactions) |
+| Access Token verification | `/api/v2/verify/*` | Prove that a wallet holds an Access Token | [Verification](/docs/api/accounts/authentication#access-token-verification-third-party) |
+
+You register and manage API keys in the [developer portal](https://app.andamio.io/api-setup), and change your plan on the [billing page](https://app.andamio.io/billing). The public API has no routes for either.
 
 For the complete endpoint reference with request/response schemas, see the [API Docs](https://api.andamio.io).
 
@@ -76,68 +75,40 @@ When your app is tested and ready for production:
    NEXT_PUBLIC_ANDAMIO_GATEWAY_URL="https://api.andamio.io"
    NEXT_PUBLIC_CARDANO_NETWORK="mainnet"
    ```
-3. Update the Access Token policy ID (contact team for mainnet ID)
+3. Update the Access Token policy ID to the mainnet one, listed in [Environments](/docs/api/reference/environments#access-token-policy-ids)
 
 See [Environment Reference](/docs/api/reference/environments) for full configuration details.
 
 ## Error Responses
 
-The Andamio API uses two error shapes depending on the endpoint. Both are in active use.
+Branch on the HTTP status first. An error body comes in one of four shapes, so read it defensively:
 
-### Legacy shape
+| Body | Example |
+|------|---------|
+| Error envelope | `{ "error": { "code": "NOT_FOUND", "message": "Assignment not found" } }` |
+| Status and message | `{ "status_code": 401, "message": "Unauthorized: Invalid or missing credentials." }` |
+| String error | `{ "error": "Too many requests (minute limit)" }` |
+| Code and message | `{ "code": "UNAUTHORIZED", "message": "Session expired" }` |
 
-Used by auth, transaction, billing, and most existing endpoints:
+Each shape can also carry `details`, except the string error.
 
-```json
-{
-  "status_code": 401,
-  "message": "Unauthorized: Invalid or missing credentials.",
-  "details": "optional debug info"
+```typescript
+function readError(status: number, body: any) {
+  const nested = body?.error && typeof body.error === "object" ? body.error : null;
+  return {
+    status,
+    code: nested?.code ?? body?.code ?? null,
+    message:
+      nested?.message ??
+      (typeof body?.error === "string" ? body.error : body?.message) ??
+      "Request failed",
+  };
 }
 ```
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| `status_code` | Yes | HTTP status code repeated in the body |
-| `message` | Yes | Human-readable error message |
-| `details` | No | Optional debug information |
+Use the status and `code` in your program. `message` and `details` are for people to read and can change without notice. Handle a `code` you don't recognize.
 
-### Error envelope shape
-
-Used by merged data endpoints (`/v2/course/*/merged`, `/v2/project/*/merged`, module, lesson, SLT endpoints):
-
-```json
-{
-  "error": {
-    "code": "NOT_FOUND",
-    "message": "Assignment not found",
-    "details": "optional debug info"
-  }
-}
-```
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `error.code` | Yes | Semantic error code string |
-| `error.message` | Yes | Human-readable error message |
-| `error.details` | No | Optional debug information |
-
-### HTTP status to error code mapping
-
-| HTTP | Semantic code |
-|------|--------------|
-| 400 | `BAD_REQUEST` |
-| 401 | `UNAUTHORIZED` |
-| 403 | `FORBIDDEN` |
-| 404 | `NOT_FOUND` |
-| 409 | `CONFLICT` |
-| 422 | `UNPROCESSABLE_ENTITY` |
-| 429 | `TOO_MANY_REQUESTS` |
-| 500 | `INTERNAL_SERVER_ERROR` |
-| 502 | `BAD_GATEWAY` |
-| 503 | `SERVICE_UNAVAILABLE` |
-
-A `429` from your tier's rate limits or request quota does not use this envelope. See [When You Hit a Limit](/docs/api/billing#when-you-hit-a-limit).
+A `429` is always the string shape. See [When You Hit a Limit](/docs/api/billing#when-you-hit-a-limit).
 
 See [Error Handling](/docs/api/core/error-handling) for recovery patterns.
 
@@ -160,15 +131,9 @@ Andamio Issuer keeps its own quota and returns `402 QUOTA_EXHAUSTED` when it run
 
 Your billing tier sets the limits. See [Billing](/docs/api/billing) for the limits per plan.
 
-## Issuer Route Auth
-
-Some endpoints under `/api/v2/auth/issuer/*` operate with stricter auth requirements than standard v2 routes. These routes reject requests that supply **both** `X-API-Key` and `Authorization` — sending both returns `400 Bad Request`. Supply only the credential the endpoint requires.
-
-For all other `/api/v2/*` routes, both headers are accepted together (the standard pattern above).
-
 ## Next Steps
 
-- [API Concepts](/docs/api/core/api-concepts) — Source field, safe refetch timing, event queries
+- [API Concepts](/docs/api/core/api-concepts) — Response envelope, source field, safe refetch timing
 - [Transaction Handling](/docs/api/core/transactions) — Build, sign, and submit transactions
 - [Error Handling](/docs/api/core/error-handling) — Recovery patterns and failure modes
 - [API Docs](https://api.andamio.io) — Full endpoint reference

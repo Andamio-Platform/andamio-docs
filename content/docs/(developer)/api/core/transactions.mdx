@@ -12,11 +12,13 @@ Every transaction follows the same lifecycle: build → sign → submit → regi
   inverted
 />
 
-Your app requests a transaction, the user signs, Andamio submits and confirms on-chain, then syncs to the database.
+Your app requests a transaction and the user's wallet signs and submits it. You then register the transaction hash with Andamio, which watches for confirmation and updates its records. A transaction you don't register still lands on-chain, but Andamio's records don't follow it.
 
 > **Deep dive**: For state transitions, error handling patterns, and architecture details, see [Transaction Lifecycle](/docs/protocol/v2#the-transaction-lifecycle). Building on the app template? See also [Transaction State Machine — app template implementation](/docs/apps-tooling/andamio-app/transaction-state-machine).
 
 ## The Steps
+
+This example is a learner committing to an assignment. `wallet` is a `BrowserWallet` from `@meshsdk/wallet` 2.0.1. Requests to the API go through your server, which adds the API key.
 
 ```typescript
 const API = "https://preprod.api.andamio.io/api/v2";
@@ -25,42 +27,44 @@ const headers = {
   "X-API-Key": APP_API_KEY,
   "Authorization": `Bearer ${userJwt}`,
 };
+const post = (path: string, body: unknown) =>
+  fetch(`${API}${path}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+  }).then((r) => {
+    if (!r.ok) throw new Error(`${path} returned ${r.status}`);
+    return r.json();
+  });
 
-// 1. Build — request unsigned CBOR from the API
-const { unsigned_tx } = await fetch(`${API}/tx/course/student/assignment/commit`, {
-  method: "POST",
-  headers,
-  body: JSON.stringify({
-    alias: "student1",
-    course_id: "abc123...",
-    slt_hash: "deadbeef...",
-    assignment_info: "sha256:...",
-  }),
-}).then(r => r.json());
+// 1. Save the evidence, and keep the hash the API returns
+const saved = await post("/course/student/commitment/submit", {
+  course_id: courseId,
+  slt_hash: sltHash,
+  evidence, // the learner's work, as JSON
+});
 
-// 2. Sign — user approves in their wallet
-const signedTx = await wallet.signTx(unsigned_tx);
+// 2. Build: request the unsigned transaction
+const { unsigned_tx } = await post("/tx/course/student/assignment/commit", {
+  alias: "student1",
+  course_id: courseId,
+  slt_hash: sltHash,
+  assignment_info: saved.assignment_evidence_hash,
+});
 
-// 3. Submit — send to Cardano
+// 3. Sign and submit: the user approves in their wallet
+const signedTx = await wallet.signTx(unsigned_tx, true, true);
 const txHash = await wallet.submitTx(signedTx);
 
-// 4. Register — tell Andamio to track it
-await fetch(`${API}/tx/register`, {
-  method: "POST",
-  headers,
-  body: JSON.stringify({ tx_hash: txHash, tx_type: "assignment_submit" }),
-});
+// 4. Register: tell Andamio to track it
+await post("/tx/register", { tx_hash: txHash, tx_type: "assignment_submit" });
 
-// 5. Monitor — wait for DB sync via SSE
-const events = new EventSource(`${API}/tx/stream/${txHash}`);
-events.addEventListener("complete", (e) => {
-  const { final_state } = JSON.parse(e.data);
-  events.close();
-  if (final_state === "updated") {
-    // Success — safe to refetch data
-  }
-});
+// 5. Monitor: poll until the state is "updated"
 ```
+
+Only an assignment or task submission has evidence to save. Every other transaction starts at the build step.
+
+To monitor the transaction, see [Monitoring State Changes](/docs/api/core/api-concepts#monitoring-state-changes).
 
 <Callout type="warn">
 **Wait for `updated`, not `confirmed`**
@@ -75,19 +79,23 @@ When registering a transaction, use the correct `tx_type`:
 | Build Endpoint | TX Type | Notes |
 |----------------|---------|-------|
 | `/tx/global/user/access-token/mint` | `access_token_mint` | — |
+| `/tx/global/user/access-token/claim` | `access_token_mint` | Moves a V1 Access Token to V2 |
 | `/tx/instance/owner/course/create` | `course_create` | — |
 | `/tx/course/owner/teachers/manage` | `teachers_update` | — |
 | `/tx/course/teacher/modules/manage` | `modules_manage` | — |
 | `/tx/course/teacher/assignments/assess` | `assessment_assess` | — |
-| `/tx/course/student/assignment/commit` | `assignment_submit` | First or update |
-| `/tx/course/student/assignment/update` | `assignment_submit` | Same as commit |
+| `/tx/course/student/assignment/commit` | `assignment_submit` | — |
+| `/tx/course/student/assignment/update` | `assignment_submit` | Same type as commit |
 | `/tx/course/student/credential/claim` | `credential_claim` | — |
 | `/tx/instance/owner/project/create` | `project_create` | — |
 | `/tx/project/owner/managers/manage` | `managers_manage` | — |
+| `/tx/project/owner/contributor-blacklist/manage` | `blacklist_update` | — |
 | `/tx/project/manager/tasks/manage` | `tasks_manage` | — |
 | `/tx/project/manager/tasks/assess` | `task_assess` | — |
-| `/tx/project/contributor/task/commit` | `project_join` | Join + commit |
-| `/tx/project/contributor/credential/claim` | `project_credential_claim` | Requires `task_hash` metadata |
+| `/tx/project/contributor/task/commit` | `project_join` | Covers first and later commits |
+| `/tx/project/contributor/task/action` | `task_submit` | — |
+| `/tx/project/contributor/credential/claim` | `project_credential_claim` | Send `task_hash` in `metadata` |
+| `/tx/project/user/treasury/add-funds` | `treasury_fund` | — |
 
 ## App Template Hooks
 

@@ -12,20 +12,21 @@ Transactions can reach three terminal states:
 | State | Meaning | Recovery |
 |-------|---------|----------|
 | `updated` | Success — DB synced | None needed |
-| `failed` | DB sync failed after retries | Usually auto-heals; see below |
-| `expired` | Not confirmed on-chain in time | Rebuild and resubmit |
+| `failed` | Confirmation or the database update failed | Check `confirmed_at`; see below |
+| `expired` | Not confirmed within 2 hours | Check the chain, then rebuild if it isn't there |
 
 ## Common API Errors
 
 | Code | Meaning | Resolution |
 |------|---------|------------|
 | `400` | Bad request / validation error | Check request body against [API Reference](https://api.andamio.io) |
-| `401` | Invalid or expired JWT | Re-authenticate user via wallet signature |
+| `401` | Invalid or missing API key, or an invalid or expired JWT | Check the key, then log the user in again |
 | `403` | Insufficient permissions | User lacks required role (e.g., not a teacher) |
 | `409` | Duplicate registration | Transaction already registered — safe to ignore |
-| `422` | Unprocessable entity | Semantic error (e.g., module doesn't exist) |
+| `422` | Unprocessable entity | Sent by the [verification routes](/docs/api/accounts/authentication#access-token-verification-third-party) |
+| `429` | Over a rate limit or quota | [Wait, then retry](/docs/api/billing#when-you-hit-a-limit) |
 | `500` | Internal server error | Retry with exponential backoff |
-| `502` | Upstream service error | Cardano node issue — retry after delay |
+| `502` | Data the request needs could not be read | Retry after a delay |
 
 ## Five Failure Modes
 
@@ -33,14 +34,14 @@ Every transaction failure falls into one of five categories, each with a distinc
 
 | # | Failure | How to Detect | Recovery |
 |---|---------|---------------|----------|
-| 1 | **Build error** | HTTP 4xx from `tx build` | Fix request body, retry build |
-| 2 | **Sign error** | Local error from `tx sign` | Fix key path or permissions, retry sign |
+| 1 | **Build error** | HTTP 4xx from a build endpoint | Fix request body, retry build |
+| 2 | **Sign error** | The wallet returns an error | Let the user try again |
 | 3 | **Submit rejection** | Cardano rejects the transaction | Fix the condition that caused rejection, rebuild fresh |
-| 4 | **Chain expiry** | State = `expired`, `confirmed_at` is null | Check Andamioscan first, then rebuild if truly not on-chain |
-| 5 | **Off-chain sync failure** | State = `failed`, `confirmed_at` is set | **Do NOT retry.** The chain TX succeeded. Off-chain sync will auto-retry. |
+| 4 | **Chain expiry** | State = `expired`, `confirmed_at` is null | Check the chain first, then rebuild if it isn't there |
+| 5 | **Off-chain update failure** | State = `failed`, `confirmed_at` is set | **Do not rebuild.** The transaction is on-chain. |
 
 <Callout type="warn">
-**Never rebuild a transaction in `failed` state.** If `confirmed_at` has a value, the transaction is on-chain. Rebuilding would create a duplicate action. The gateway's self-healing reconciler retries the off-chain sync automatically.
+**Never rebuild a `failed` transaction that has a `confirmed_at`.** It is already on-chain, and rebuilding would repeat the action.
 </Callout>
 
 ### Build and Sign Errors (1-2)
@@ -71,46 +72,21 @@ The two non-reverting states require special handling:
 
 ### Expired Transaction
 
-A transaction expires when it's not confirmed on-chain within the timeout window (typically 2 hours).
+A transaction expires when Andamio hasn't seen it confirmed within 2 hours.
 
-**Before rebuilding, check if it actually confirmed:**
+**Before you rebuild, check whether it landed.** Look up the hash in a Cardano explorer:
 
-```typescript
-async function handleExpired(txHash: string) {
-  // Check Andamioscan to see if TX actually confirmed
-  const scanRes = await fetch(
-    `https://preprod.andamioscan.io/api/tx/${txHash}`
-  );
+- Preprod: `https://preprod.cardanoscan.io/transaction/<tx_hash>`
+- Mainnet: `https://cardanoscan.io/transaction/<tx_hash>`
 
-  if (scanRes.ok) {
-    // TX is on-chain! State machine missed it.
-    // The self-healing reconciler will fix this on next read.
-    console.log("TX confirmed but not detected — will auto-heal");
-    return { action: "wait", reason: "auto-heal" };
-  }
+If it is on-chain, don't rebuild. If it isn't, request a new unsigned transaction and have the user sign again. Rebuilding without checking could repeat an action that already happened.
 
-  // TX truly didn't confirm — safe to rebuild
-  return { action: "rebuild", reason: "not-on-chain" };
-}
-```
+### Failed Transaction
 
-**Why this matters**: If you rebuild without checking, you might submit a duplicate action (e.g., claiming a credential twice).
+Read `confirmed_at`, `failure_reason` and `last_error` from `GET /v2/tx/status/{tx_hash}`.
 
-### Failed DB Sync
-
-A `failed` state means the transaction confirmed on-chain but the database update failed after multiple retries.
-
-**Usually no action needed:**
-
-The Gateway has a self-healing reconciler that detects and repairs inconsistencies when related data is accessed. Your next API call that reads this data will trigger the repair.
-
-**If time-sensitive:**
-
-```typescript
-// Force a read to trigger reconciliation
-await fetch(`${API}/course/${courseId}/commitments`, { headers });
-// The reconciler will notice the on-chain state and sync it
-```
+- **`confirmed_at` is set:** the transaction is on-chain and Andamio's update failed. Don't rebuild. Read the course or project again, and contact Andamio with the hash if the change doesn't appear.
+- **`confirmed_at` is empty:** check the chain as you would for an expired transaction, then rebuild if it isn't there.
 
 ### Network Errors
 
@@ -165,13 +141,12 @@ try {
 
 ## Idempotency
 
-Andamio's state machine is designed for safe retries:
+These calls are safe to repeat:
 
-- **Registration is idempotent**: Registering the same `tx_hash` twice returns `409 Conflict` but doesn't create duplicate records
-- **DB syncs are idempotent**: If a sync is interrupted and retried, it produces the same result
-- **Draft upserts**: Creating a commitment draft that already exists updates it rather than duplicating
+- **Registration**: Registering the same `tx_hash` twice returns `409 Conflict` and changes nothing
+- **Course evidence**: Saving the same evidence twice returns the saved record. Saved evidence is never replaced
 
-This means if you're unsure whether an operation completed, it's safe to retry.
+Building and submitting a transaction again is not safe to repeat until you know the first one didn't land.
 
 ## Debugging
 
@@ -192,23 +167,14 @@ curl -H "X-API-Key: $API_KEY" \
 
 ### Check On-Chain State
 
-For preprod:
-```bash
-curl https://preprod.andamioscan.io/api/tx/$TX_HASH
-```
-
-For mainnet:
-```bash
-curl https://andamioscan.io/api/tx/$TX_HASH
-```
+Open the hash in a Cardano explorer, as described in [Expired Transaction](#expired-transaction).
 
 ## Best Practices
 
 1. **Always check before rebuilding expired TXs** — Avoid duplicate on-chain actions
-2. **Implement SSE for real-time updates** — Better UX than polling
-3. **Store `tx_hash` immediately after submit** — Enables recovery if registration fails
-4. **Use draft-first flow** — Provides instant feedback and safer recovery
-5. **Log state transitions** — Helps debug issues in production
+2. **Store `tx_hash` immediately after submit** — You can still register it if the first attempt fails
+3. **Save evidence before building the transaction** — The reviewer reads what you saved
+4. **Log state transitions** — Helps debug issues in production
 
 ## Next Steps
 
