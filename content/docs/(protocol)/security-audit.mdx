@@ -7,11 +7,9 @@ description: Independent security audit of Andamio Protocol V2's access-token an
 
 ## Audit Report
 
-The full audit report is available for download:
+TxPipe's full report is published with the `plumbline-global-state` contracts:
 
-<a href="/documents/andamio-v2-audit.pdf" target="_blank" rel="noopener noreferrer">
-  **Download Audit Report (PDF)**
-</a>
+[**Read the audit report (PDF)**](https://github.com/Andamio-Platform/plumbline-global-state/blob/v2.0.0/audits/TxPipe.pdf)
 
 ## Scope
 
@@ -24,18 +22,7 @@ The audit examined potential security threats including index token theft, proto
 
 ## Findings
 
-The audit identified 6 findings across severity levels:
-
-| ID | Finding | Severity | Status |
-|---|---|---|---|
-| AND-001 | IndexToken tokens can be stolen | Critical | Resolved |
-| AND-101 | Publish purpose in IndexScript is too lax | Major | Resolved |
-| AND-201 | Adding PubKeyCredential to initGSObsShList forces IndexData UTxO to be unspendable | Minor | Resolved |
-| AND-202 | Missing checks in IndexData fields related to treasury fees output | Minor | Acknowledged |
-| AND-301 | Use builtin constant mkNil instead of mkNilData | Info | Resolved |
-| AND-302 | Incorrect CIP-68 implementation | Info | Resolved |
-
-Five findings were resolved. One, AND-202, was acknowledged and not changed, to stay flexible for future Cardano ledger updates. It concerns the settings for the treasury fee output, which only the protocol administrator can update, through a multisig wallet. TxPipe advised adding the checks, and encouraged off-chain measures to keep those settings valid.
+The audit identified 6 findings. Five are resolved. One, AND-202, was acknowledged and not changed: the [Audit section of the contracts' README](https://github.com/Andamio-Platform/plumbline-global-state/blob/v2.0.0/README.md#audit) explains why.
 
 ## Why This Matters
 
