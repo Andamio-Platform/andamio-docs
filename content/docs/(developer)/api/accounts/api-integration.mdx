@@ -108,13 +108,13 @@ function readError(status: number, body: any) {
 
 Use the status and `code` in your program. `message` and `details` are for people to read and can change without notice. Handle a `code` you don't recognize.
 
-A `429` is always the string shape. See [When You Hit a Limit](/docs/api/billing#when-you-hit-a-limit).
+A `429` for one of your plan's limits is the string shape. See [When You Hit a Limit](/docs/api/billing#when-you-hit-a-limit), which also covers a `429` whose body isn't JSON.
 
 See [Error Handling](/docs/api/core/error-handling) for recovery patterns.
 
 ## Quota Headers
 
-This section covers the Andamio API, called with a developer key. Each request that counts against your developer quota returns what is left in its response headers:
+This section covers the Andamio API, called with a developer key. Each request that counts against your developer quota returns what is left in its response headers, and so does a request refused for a limit:
 
 | Header | Description |
 |--------|-------------|
@@ -125,7 +125,7 @@ This section covers the Andamio API, called with a developer key. Each request t
 
 No header reports the per-second or per-minute limits.
 
-When you go over a limit, the API answers `429` with a body naming the limit. See [When You Hit a Limit](/docs/api/billing#when-you-hit-a-limit) for each message and what to do after it.
+When you go over a limit, the API answers `429` with a body naming the limit and a `Retry-After` header saying how many seconds to wait. See [When You Hit a Limit](/docs/api/billing#when-you-hit-a-limit) for each message and what to do after it.
 
 Andamio Issuer keeps its own quota and returns `402 QUOTA_EXHAUSTED` when it runs out. See [Andamio Issuer API integration](/docs/issuer/integrate).
 

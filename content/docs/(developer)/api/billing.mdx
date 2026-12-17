@@ -32,13 +32,13 @@ The per-second limit equals the per-minute limit on every tier, so in practice t
 
 - **Every request made with a developer key counts** once against each limit when it arrives, before the API handles it. A request that then fails, for example with `400`, `404` or `502`, still counts.
 - **A request refused with `401`** (a missing or invalid key) counts against nothing.
-- **A request refused with `429`** does not count against the daily or monthly quota. It does count inside the per-minute and per-second windows, so retrying at once keeps you refused until the window ends.
+- **A request refused with `429`** does not count against the daily or monthly quota. If the per-minute or per-second limit refused it, it counts against nothing.
 - **A request that needs no key** counts against nothing.
 - **You are not charged per request.** Your tier is a monthly subscription. A request over a limit is refused, not billed.
 
 ## Quota Headers
 
-This section covers the Andamio API, called with a developer key. Each request that counts against your developer quota returns what is left in its response headers:
+This section covers the Andamio API, called with a developer key. Each request that counts against your developer quota returns what is left in its response headers, and so does a request [refused for a limit](#when-you-hit-a-limit):
 
 | Header | Description |
 |--------|-------------|
@@ -51,16 +51,18 @@ No header reports the per-second or per-minute limits.
 
 ## When You Hit a Limit
 
-The API answers `429 Too Many Requests`. The body is `{ "error": "<message>" }`, where `error` is a string, not the error envelope other errors use. The message names the limit:
+The API answers `429 Too Many Requests` with a `Retry-After` header: the number of seconds to wait before the limit that refused you resets. The body is `{ "error": "<message>" }`, where `error` is a string. The message names the limit:
 
 | Message | Limit | What to do |
 |---------|-------|------------|
-| `Too many requests (minute limit)` | Per minute | Wait for the minute window to end, up to 60 seconds, then retry |
-| `Too many requests (second limit)` | Per second | Wait a second, then retry |
-| `Daily quota exceeded` | Daily | Wait until the `X-Quota-Reset-Daily` time from your last successful response, or upgrade |
-| `Monthly quota exceeded` | Monthly | Wait until the `X-Quota-Reset-Monthly` time from your last successful response, or upgrade |
+| `Too many requests (minute limit)` | Per minute | Wait for `Retry-After`, up to 60 seconds, then retry |
+| `Too many requests (second limit)` | Per second | Wait for `Retry-After`, one second, then retry |
+| `Daily quota exceeded` | Daily | Wait until the daily reset at 00:00 UTC, or upgrade |
+| `Monthly quota exceeded` | Monthly | Wait until the 1st of next month at 00:00 UTC, or upgrade |
 
-A `429` carries no `Retry-After` header and no quota headers. Pace bulk work to stay under your per-minute limit, and never retry a refused request at once.
+These responses also carry the [quota headers](#quota-headers), unless Andamio can't read your current usage. After a daily or monthly quota, `Retry-After` can be hours or days, so tell the person using your app when they can continue instead of waiting in a loop.
+
+Pace bulk work to stay under your per-minute limit, and never retry a refused request at once. A burst of requests from one address can also be refused before it reaches the API. That `429` has no `Retry-After` header and its body isn't JSON, so check for both before you read them. Wait a minute, then retry.
 
 Andamio Issuer keeps its own quota and returns `402 QUOTA_EXHAUSTED` when it runs out. See [Andamio Issuer API integration](/docs/issuer/integrate).
 
