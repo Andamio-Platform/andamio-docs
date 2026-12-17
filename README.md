@@ -29,6 +29,8 @@ In the project, you can see:
 | Route                     | Description                                            |
 | ------------------------- | ------------------------------------------------------ |
 | `app/docs`                | The documentation layout and pages.                    |
+| `app/(reference)`         | The API reference page, `/docs/api/reference`.         |
+| `app/openapi.json`        | The gateway's OpenAPI spec, cached for the reference.  |
 | `app/api/search/route.ts` | The Route Handler for search.                          |
 
 ## Learn More

@@ -1,18 +1,16 @@
 import { withContentCollections } from '@content-collections/next';
+import { docsRoutes } from './lib/docs-routes.mjs';
 
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
   // Cloud Run: a self-contained server (`node server.js`) in the image.
   output: 'standalone',
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'colony-recorder.s3.amazonaws.com',
-      },
-    ],
-  },
+  // Images in public/ are committed at the size they are displayed, so the
+  // runtime optimizer is off and next/image serves them as they are.
+  images: { unoptimized: true },
+  // Inlined into the middleware, which answers 404 for any other /docs path.
+  env: { DOCS_ROUTES: JSON.stringify(docsRoutes()) },
   // Phase 2 six-root IA restructure — every moved URL gets a permanent
   // redirect. Order matters: Next matches in array order, so more specific
   // sources (e.g. guides/developers/cli) must precede their broader parents

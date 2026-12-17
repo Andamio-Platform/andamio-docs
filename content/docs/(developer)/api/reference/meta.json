@@ -2,7 +2,7 @@
   "title": "Reference",
   "icon": "Book",
   "pages": [
-    "index",
+    "[API reference](/docs/api/reference)",
     "environments"
   ],
   "defaultOpen": false

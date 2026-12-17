@@ -110,8 +110,8 @@ Each section gets 1-2 sentences describing the action. Use imperative mood for i
 - Replace the stub content ("_Detailed walkthrough coming soon._") with the walkthrough sections
 
 ### Rule 6: Image Handling
-- Keep the original `colony-recorder.s3.amazonaws.com` URLs — they are already whitelisted in `next.config.mjs`
-- Do not download, re-host, or modify image URLs
+- Download each screenshot into `public/screenshots/<page-slug>/`, named `NN-<alt-text-slug>.jpeg` in page order, and link it by its local path (`/screenshots/<page-slug>/...`). The site serves images as committed (`images.unoptimized` in `next.config.mjs`), and remote image hosts are not allowed
+- Keep each image under 500 KB; resize it to its displayed width if it is larger
 - One image per action is preferred; include multiple only when the section genuinely has distinct visual steps
 
 ### Rule 7: Scribe Attribution

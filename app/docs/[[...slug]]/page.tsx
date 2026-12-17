@@ -11,7 +11,9 @@ import { createRelativeLink } from "fumadocs-ui/mdx";
 import { getMDXComponents } from "@/mdx-components";
 import type { TOCItemType } from "fumadocs-core/server";
 
-// Every docs page is generated at build time; an unknown slug gets the static 404 instead of an on-demand render.
+// Every docs page is generated at build time. An unknown /docs path never gets
+// here: the middleware answers it with the static 404 first, so nothing is
+// rendered, cached or logged for it.
 export const dynamicParams = false;
 
 // Extended page data interface to include validator properties
@@ -106,6 +108,15 @@ export default async function Page(props: {
 }
 
 export function generateStaticParams() {
+  // The middleware's route list (lib/docs-routes.mjs) must match the pages
+  // Fumadocs serves, or a real page would answer 404.
+  const known = new Set(JSON.parse(process.env.DOCS_ROUTES ?? "[]") as string[]);
+  const missing = source.getPages().filter((page) => !known.has(page.url));
+  if (missing.length > 0) {
+    throw new Error(
+      `DOCS_ROUTES is missing ${missing.map((page) => page.url).join(", ")}`,
+    );
+  }
   return source.generateParams();
 }
 

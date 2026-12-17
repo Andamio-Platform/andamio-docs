@@ -19,7 +19,7 @@ Transactions can reach three terminal states:
 
 | Code | Meaning | Resolution |
 |------|---------|------------|
-| `400` | Bad request / validation error | Check request body against [API Reference](https://api.andamio.io) |
+| `400` | Bad request / validation error | Check request body against [API Reference](/docs/api/reference) |
 | `401` | Invalid or missing API key, or an invalid or expired JWT | Check the key, then log the user in again |
 | `403` | Insufficient permissions | User lacks required role (e.g., not a teacher) |
 | `409` | Duplicate registration | Transaction already registered — safe to ignore |
@@ -178,4 +178,4 @@ Open the hash in a Cardano explorer, as described in [Expired Transaction](#expi
 - [API Concepts](/docs/api/core/api-concepts) — Safe refetch timing and the source field
 - [API Integration](/docs/api/accounts/api-integration) — Complete transaction flow
 - [Transaction State Machine](/docs/apps-tooling/andamio-app/transaction-state-machine) — State transition details
-- [API Reference](https://api.andamio.io) — Endpoint documentation
+- [API Reference](/docs/api/reference) — Endpoint documentation

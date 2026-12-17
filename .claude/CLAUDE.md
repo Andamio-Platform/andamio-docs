@@ -29,13 +29,15 @@ When working on tasks that match a skill's domain, read the skill's `SKILL.md` f
 - `npm run start` - Start production server
 - `npm run docs-drift` - Detect stale version pins in developer guides against the current gateway and CLI tags. Set the optional `DEVKIT_REPO` and `CLI_REPO` env vars to enable each check; without them it warns and skips (see `.claude/skills/audit-docs/`)
 
-## External API Documentation
+## API Reference
 
-Developer-facing API documentation is hosted externally:
-- **Production**: https://mainnet.api.andamio.io
-- **Preprod**: https://preprod.api.andamio.io
+The interactive API reference lives on this site at `/docs/api/reference`: Scalar (`@scalar/api-reference-react`, pinned) renders the gateway's public OpenAPI spec in the browser.
 
-This documentation site focuses on high-level protocol descriptions. When developers are ready to build, they are directed to the live API docs.
+- **Spec**: `app/openapi.json/route.ts` serves `https://api.andamio.io/openapi/swagger.public.json` at `/openapi.json`. It is prerendered at build, so `next build` needs the gateway reachable, then regenerated at most hourly; a failed refresh keeps the last good copy.
+- **Page**: `app/(reference)/docs/api/reference/page.tsx` sits outside `app/docs`, so it spans the full width without the docs sidebar. Scalar loads client-only (`components/api-reference/`).
+- **Try it**: the spec has no host, so the servers (mainnet `https://api.andamio.io/api`, the default, and preprod `https://preprod.api.andamio.io/api`) are set in `components/api-reference/scalar.tsx`.
+
+Docs pages describe concepts, flows and patterns, and link to the reference for request and response schemas instead of copying them.
 
 ## Architecture Overview
 
@@ -53,6 +55,8 @@ This is a Next.js documentation site built with Fumadocs, using content collecti
 
 ### Route Structure
 - `app/docs/` - Documentation layout and pages. `/docs` is the landing page; `/` redirects to it
+- `app/(reference)/docs/api/reference/` - The API reference page (see API Reference above)
+- `app/openapi.json/` - The gateway's OpenAPI spec, cached
 - `app/api/search/` - Search functionality
 
 ### Content Organization
