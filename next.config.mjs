@@ -207,6 +207,10 @@ const config = {
       // matches these paths, so they resolve in a single hop with no shadowing.
       { source: '/docs/protocol/v2/contract-verification', destination: '/docs/contract-verification', permanent: true },
       { source: '/docs/protocol/v2/security-audit', destination: '/docs/security-audit', permanent: true },
+
+      // The audit report was hosted here until it was linked from the repo of
+      // the contracts it covers.
+      { source: '/documents/andamio-v2-audit.pdf', destination: 'https://github.com/Andamio-Platform/plumbline-global-state/blob/v2.0.0/audits/TxPipe.pdf', permanent: true },
     ];
   },
 };

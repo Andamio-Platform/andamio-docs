@@ -92,7 +92,7 @@ The migration link (`/transactions/user/move-global-state-v1-to-v2`) pointed to 
 
 1. **Verify file paths before writing links.** The URL pattern is derived from file structure — always check `ls` before linking. Don't assume URL structure matches your mental model.
 
-2. **Treat MDX + `meta.json` as atomic.** When adding a new content directory, create both the `index.mdx` and the `meta.json` entry in the same commit. (See also: `docs/solutions/integration-issues/nextjs-fumadocs-pdf-static-asset-serving.md`)
+2. **Treat MDX + `meta.json` as atomic.** When adding a new content directory, create both the `index.mdx` and the `meta.json` entry in the same commit.
 
 3. **Use `npm run build` to catch broken routes.** Fumadocs build will succeed even with broken links, but the page count in build output reveals missing pages. Compare expected vs actual page count.
 
@@ -108,6 +108,5 @@ The migration link (`/transactions/user/move-global-state-v1-to-v2`) pointed to 
 
 ## Related
 
-- `docs/solutions/integration-issues/nextjs-fumadocs-pdf-static-asset-serving.md` — MDX + meta.json atomicity pattern
 - Bug report: Sebastian Pabon (Discord, 2026-03-19)
 - File modified: `content/docs/protocol/v2/index.mdx`

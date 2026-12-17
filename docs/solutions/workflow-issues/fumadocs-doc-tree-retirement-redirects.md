@@ -82,4 +82,3 @@ grep "'protocol/v2/validators'" .content-collections/generated/allDocs.js   # ex
 ## Related
 
 - `docs/solutions/integration-issues/fumadocs-broken-directory-links.md` — directory URLs need an `index.mdx`; build page-count as the dropped-page safety net.
-- `docs/solutions/integration-issues/nextjs-fumadocs-pdf-static-asset-serving.md` — the "adding a doc section" checklist (frontmatter → meta.json → grep cross-refs → verify in dev).
