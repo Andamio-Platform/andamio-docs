@@ -54,6 +54,13 @@ jobs:
       - name: Smoke test the new revision
         run: |
           URL=$(gcloud run services describe "${SERVICE}" --region="${REGION}" --project="${PROJECT_ID}" --format='value(status.url)')
-          code=$(curl -s -o /dev/null -w '%{http_code}' "${URL}/docs")
-          echo "${URL}/docs -> ${code}"
-          test "${code}" = "200"
+          check() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${URL}$1")
+            echo "${URL}$1 -> ${code} (want $2)"
+            test "${code}" = "$2"
+          }
+          check /docs 200
+          check /docs/api/getting-started 200
+          check /docs/api/reference 200
+          check /openapi.json 200
+          check /docs/does-not-exist 404

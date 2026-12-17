@@ -1,14 +1,11 @@
 import type { MetadataRoute } from "next";
-import { source } from "@/lib/source";
 import { SITE_URL } from "@/lib/site";
 
-// Every public docs page comes from the Fumadocs source, so a new MDX page is
-// listed without touching this file. The API reference page is a route of its
-// own, outside the source, so it is added here. API routes stay out. `/`
-// redirects to /docs, so it is not listed.
+// Every docs URL comes from the build-time route list (lib/docs-routes.mjs):
+// the MDX pages and the app routes under /docs, such as the API reference. A
+// new page is listed without touching this file. `/` redirects to /docs, so it
+// is not listed.
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    ...source.getPages().map((page) => ({ url: `${SITE_URL}${page.url}` })),
-    { url: `${SITE_URL}/docs/api/reference` },
-  ];
+  const routes = JSON.parse(process.env.DOCS_ROUTES ?? "[]") as string[];
+  return routes.map((route) => ({ url: `${SITE_URL}${route}` }));
 }

@@ -15,8 +15,13 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // An unknown docs page gets the prebuilt 404 page here. Rendering it would
-  // make Next.js cache one page per unknown path.
-  if (pathname === "/docs" || pathname.startsWith("/docs/")) {
+  // make Next.js cache one page per unknown path. Skipped in development: the
+  // list is read when the dev server starts, so a page added while it runs
+  // would answer 404 until a restart.
+  if (
+    process.env.NODE_ENV !== "development" &&
+    (pathname === "/docs" || pathname.startsWith("/docs/"))
+  ) {
     if (DOCS_ROUTES.has(pathname.replace(/\/+$/, "") || "/docs")) return NextResponse.next();
     return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
   }
