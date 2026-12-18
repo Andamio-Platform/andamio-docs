@@ -1,5 +1,6 @@
 import './global.css';
 import { RootProvider } from 'fumadocs-ui/provider';
+import { SearchDialog } from '@/components/search-dialog';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 
@@ -44,7 +45,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     >
       <body className="flex flex-col min-h-screen">
         <RootProvider
-          search={{ options: { tags: searchTags, allowClear: true } }}
+          search={{ SearchDialog, options: { tags: searchTags, allowClear: true } }}
         >
           {children}
         </RootProvider>
