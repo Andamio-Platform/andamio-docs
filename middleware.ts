@@ -7,8 +7,24 @@ const ALLOWED_ORIGINS = [
   "https://preprod.andamio.io"
 ];
 
+// Every docs URL, inlined at build time by next.config.mjs.
+const DOCS_ROUTES = new Set<string>(JSON.parse(process.env.DOCS_ROUTES ?? "[]"));
+
 export function middleware(request: NextRequest) {
   const origin = request.headers.get("origin");
+  const { pathname } = request.nextUrl;
+
+  // An unknown docs page gets the prebuilt 404 page here. Rendering it would
+  // make Next.js cache one page per unknown path. Skipped in development: the
+  // list is read when the dev server starts, so a page added while it runs
+  // would answer 404 until a restart.
+  if (
+    process.env.NODE_ENV !== "development" &&
+    (pathname === "/docs" || pathname.startsWith("/docs/"))
+  ) {
+    if (DOCS_ROUTES.has(pathname.replace(/\/+$/, "") || "/docs")) return NextResponse.next();
+    return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
+  }
   
   // Handle YAML file requests
   if (request.nextUrl.pathname.startsWith('/yaml/') && request.nextUrl.pathname.endsWith('.yaml')) {
@@ -51,5 +67,7 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     '/yaml/:path*',
+    '/docs',
+    '/docs/:path*',
   ],
 };

@@ -112,7 +112,7 @@ A drift detector should route by file path, not by version string alone, so the 
 
 ### Don't mirror the schema layer
 
-The live API reference is served via Scalar from the API's reference page against the generated `openapi/swagger.json` at `https://preprod.api.andamio.io/reference`. Public docs should document concepts, flows, and developer patterns — not mirror request/response schemas, which the live reference always serves current. The drift detector should ignore schema-layer drift; only flag conceptual, version-pinned, or flow-level drift.
+The live API reference is served by Scalar on this site at `/docs/api/reference`, rendered from the gateway's published `openapi/swagger.public.json`. Public docs should document concepts, flows, and developer patterns — not mirror request/response schemas, which the live reference always serves current. The drift detector should ignore schema-layer drift; only flag conceptual, version-pinned, or flow-level drift.
 
 ### Kill-switched features
 
